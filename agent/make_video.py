@@ -38,7 +38,9 @@ FPS = 30
 BACKGROUND = (27, 31, 59)
 TEXT_COLOR = (255, 255, 255)
 ACCENT_COLOR = (255, 196, 64)
+# The bundled font comes first so videos look the same everywhere.
 FONT_PATHS = [
+    str(Path(__file__).resolve().parent.parent / "assets" / "fonts" / "DejaVuSans-Bold.ttf"),
     "C:/Windows/Fonts/arialbd.ttf",
     "C:/Windows/Fonts/arial.ttf",
     "/usr/share/fonts/truetype/dejavu/DejaVuSans-Bold.ttf",

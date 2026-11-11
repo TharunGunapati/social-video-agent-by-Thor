@@ -3,7 +3,6 @@ Agent tests with a fake Supabase client. No network or real credentials needed.
 Run from the project folder:  python -m pytest tests -q
 """
 
-import json
 import subprocess
 import sys
 import types
@@ -173,9 +172,15 @@ def test_ai_writer_without_keys_fails_clearly(monkeypatch):
 
 # --- make_video -------------------------------------------------------------
 
+def ffmpeg():
+    import imageio_ffmpeg
+
+    return imageio_ffmpeg.get_ffmpeg_exe()
+
+
 def silent_voice(text, path):
     seconds = max(1.0, len(text.split()) * 0.35)
-    subprocess.run(["ffmpeg", "-loglevel", "error", "-y", "-f", "lavfi", "-i",
+    subprocess.run([ffmpeg(), "-loglevel", "error", "-y", "-f", "lavfi", "-i",
                     "anullsrc=r=24000:cl=mono", "-t", str(seconds), "-q:a", "9", str(path)], check=True)
 
 
@@ -193,14 +198,11 @@ def test_render_job_produces_platform_ready_mp4(monkeypatch):
     data = db.storage.files["videos/ws/p1/j1.mp4"]
     out = Path("/tmp/test_render.mp4")
     out.write_bytes(data)
-    probe = json.loads(subprocess.run(
-        ["ffprobe", "-v", "error", "-show_streams", "-of", "json", str(out)],
-        capture_output=True, text=True, check=True).stdout)
-    video = next(s for s in probe["streams"] if s["codec_type"] == "video")
-    audio = next(s for s in probe["streams"] if s["codec_type"] == "audio")
-    assert (video["width"], video["height"]) == (1080, 1920)
-    assert video["codec_name"] == "h264" and video["pix_fmt"] == "yuv420p"
-    assert audio["codec_name"] == "aac"
+    info = subprocess.run([ffmpeg(), "-hide_banner", "-i", str(out)], capture_output=True, text=True).stderr
+    video = next(line for line in info.splitlines() if "Video:" in line)
+    audio = next(line for line in info.splitlines() if "Audio:" in line)
+    assert "h264" in video and "yuv420p" in video and "1080x1920" in video
+    assert "aac" in audio
     finish = [c for c in db.rpc_calls if c[0] == "finish_render_job"][0][1]
     assert finish["p_video_path"] == "ws/p1/j1.mp4" and finish["p_duration"] > 1
 

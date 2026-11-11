@@ -35,9 +35,6 @@ jobs:
           python-version: "3.12"
           cache: pip
 
-      - name: Install ffmpeg and fonts
-        run: sudo apt-get update && sudo apt-get install -y ffmpeg fonts-dejavu-core
-
       - name: Install the packages this job needs
         run: pip install -r requirements.txt
 
