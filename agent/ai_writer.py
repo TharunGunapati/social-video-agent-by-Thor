@@ -10,8 +10,8 @@ Returns (text, model_name). Raises if no provider is configured or all fail.
 import os
 import time
 
-CLAUDE_MODEL = os.getenv("CLAUDE_MODEL", "claude-sonnet-5-5")
-GEMINI_MODEL = os.getenv("GEMINI_MODEL", "gemini-3.5-flash")
+CLAUDE_MODEL = os.getenv("CLAUDE_MODEL") or "claude-sonnet-5-5"
+GEMINI_MODEL = os.getenv("GEMINI_MODEL") or "gemini-3.5-flash"
 
 SYSTEM = (
     "You write short, honest social media video scripts for ReStructure AI. "
@@ -41,7 +41,9 @@ def ask_gemini(prompt):
 
     client = genai.Client(api_key=os.environ["GEMINI_API_KEY"])
     last_error = None
-    for model in dict.fromkeys([GEMINI_MODEL, "gemini-3.5-flash-lite"]):
+    # If a model name is retired, move on to the next one instead of failing.
+    models = [GEMINI_MODEL, "gemini-3.5-flash-lite", "gemini-flash-latest", "gemini-2.5-flash"]
+    for model in dict.fromkeys(models):
         for attempt in range(1, 4):
             try:
                 print(f"Asking {model} (try {attempt})...")
@@ -52,6 +54,9 @@ def ask_gemini(prompt):
             except (ServerError, ClientError) as error:
                 last_error = error
                 text = str(error).lower()
+                if "404" in text or "not_found" in text or "not found" in text:
+                    print(f"{model} is not available; trying the next model.")
+                    break
                 busy = any(code in text for code in ("429", "503", "unavailable", "high demand"))
                 if not busy:
                     raise

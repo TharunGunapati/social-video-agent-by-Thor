@@ -33,7 +33,7 @@ TOKEN_NAMES = ("YOUTUBE_CLIENT_ID", "YOUTUBE_CLIENT_SECRET", "YOUTUBE_REFRESH_TO
 
 def privacy_setting():
     if os.getenv("YOUTUBE_PROJECT_AUDITED", "").lower() == "true":
-        wanted = os.getenv("YOUTUBE_PRIVACY", "public").lower()
+        wanted = (os.getenv("YOUTUBE_PRIVACY") or "public").lower()
         return wanted if wanted in ("public", "unlisted", "private") else "private"
     return "private"
 

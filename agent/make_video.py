@@ -30,7 +30,7 @@ from common import VIDEO_BUCKET, connect, event, rpc
 
 load_dotenv()
 
-MAX_JOBS_PER_RUN = int(os.getenv("MAX_RENDER_JOBS", "3"))
+MAX_JOBS_PER_RUN = int(os.getenv("MAX_RENDER_JOBS") or "3")
 
 # Vertical format used by YouTube Shorts, Instagram Reels, and Facebook Reels
 WIDTH, HEIGHT = 1080, 1920
