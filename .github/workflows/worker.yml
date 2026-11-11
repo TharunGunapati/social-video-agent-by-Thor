@@ -1,0 +1,61 @@
+name: Process queued jobs
+
+# Renders videos requested in the dashboard and publishes approved ones.
+# The dashboard starts this workflow right away when GITHUB_DISPATCH_TOKEN is set;
+# the hourly schedule is a fallback. A quick check skips the heavy setup when
+# nothing is queued.
+on:
+  schedule:
+    - cron: "17 * * * *"
+  workflow_dispatch:
+
+concurrency:
+  group: video-agent
+  cancel-in-progress: false
+
+jobs:
+  work:
+    runs-on: ubuntu-latest
+    timeout-minutes: 45
+    env:
+      SUPABASE_URL: ${{ secrets.SUPABASE_URL }}
+      SUPABASE_SERVICE_ROLE_KEY: ${{ secrets.SUPABASE_SERVICE_ROLE_KEY }}
+      ELEVENLABS_API_KEY: ${{ secrets.ELEVENLABS_API_KEY }}
+      ELEVENLABS_VOICE_ID: ${{ vars.ELEVENLABS_VOICE_ID }}
+      YOUTUBE_CLIENT_ID: ${{ secrets.YOUTUBE_CLIENT_ID }}
+      YOUTUBE_CLIENT_SECRET: ${{ secrets.YOUTUBE_CLIENT_SECRET }}
+      YOUTUBE_REFRESH_TOKEN: ${{ secrets.YOUTUBE_REFRESH_TOKEN }}
+      YOUTUBE_PROJECT_AUDITED: ${{ vars.YOUTUBE_PROJECT_AUDITED }}
+      YOUTUBE_PRIVACY: ${{ vars.YOUTUBE_PRIVACY }}
+    steps:
+      - name: Anything queued?
+        id: check
+        run: |
+          auth=(-H "apikey: $SUPABASE_SERVICE_ROLE_KEY" -H "Authorization: Bearer $SUPABASE_SERVICE_ROLE_KEY")
+          now=$(date -u +%Y-%m-%dT%H:%M:%SZ)
+          r=$(curl -sf "${auth[@]}" "$SUPABASE_URL/rest/v1/render_jobs?select=id&status=in.(queued,running)&limit=1" || echo error)
+          p=$(curl -sf "${auth[@]}" "$SUPABASE_URL/rest/v1/publishing_jobs?select=id&status=in.(queued,running)&scheduled_for=lte.$now&limit=1" || echo error)
+          if [ "$r" = "[]" ] && [ "$p" = "[]" ]; then echo "busy=false" >> "$GITHUB_OUTPUT"; echo "Nothing queued."; else echo "busy=true" >> "$GITHUB_OUTPUT"; fi
+
+      - uses: actions/checkout@v4
+        if: steps.check.outputs.busy == 'true'
+
+      - uses: actions/setup-python@v5
+        if: steps.check.outputs.busy == 'true'
+        with:
+          python-version: "3.12"
+          cache: pip
+
+      - name: Install ffmpeg, fonts and packages
+        if: steps.check.outputs.busy == 'true'
+        run: |
+          sudo apt-get update && sudo apt-get install -y ffmpeg fonts-dejavu-core
+          pip install -r requirements.txt
+
+      - name: Render queued videos
+        if: steps.check.outputs.busy == 'true'
+        run: python agent/make_video.py
+
+      - name: Publish approved videos
+        if: steps.check.outputs.busy == 'true'
+        run: python agent/upload_youtube.py

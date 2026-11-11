@@ -1,0 +1,22 @@
+# Secrets: never upload
+.env
+client_secret.json
+token.json
+
+# Python
+venv/
+.venv/
+__pycache__/
+*.pyc
+
+# Node (for the dashboard later)
+node_modules/
+
+# Generated videos and audio
+output/
+
+# Dashboard build output
+.next/
+*.tsbuildinfo
+next-env.d.ts
+.vercel
