@@ -17,6 +17,9 @@ export default async function LoginPage({ searchParams }: { searchParams: Promis
         {error && <p role="alert" className="mb-4 rounded-lg border border-accent/30 bg-accent-soft p-3 text-sm text-accent">That link has expired or was already used. Request a new one.</p>}
         <LoginForm next={next} />
         <p className="label mt-8">Nothing is published without a person&apos;s approval</p>
+        <p className="mt-3 text-xs text-fg-3">
+          <a href="/privacy" className="hover:text-fg">Privacy</a> · <a href="/terms" className="hover:text-fg">Terms</a>
+        </p>
       </div>
     </main>
   );
